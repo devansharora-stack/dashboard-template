@@ -1,36 +1,93 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Dashboard Template
 
-## Getting Started
+Reusable Next.js dashboard with Google OAuth, data ingestion, and Vercel deployment.
 
-First, run the development server:
+## Quick Start
 
 ```bash
+# 1. Install dependencies
+npm install
+
+# 2. Set up environment
+cp .env.local.example .env.local
+# Fill in your Google OAuth credentials and allowed domains/emails
+
+# 3. Run dev server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Setup Google OAuth
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Go to [Google Cloud Console](https://console.cloud.google.com/apis/credentials)
+2. Create OAuth 2.0 credentials
+3. Add authorized redirect URI: `http://localhost:3000/api/auth/callback/google`
+4. Copy Client ID and Secret to `.env.local`
+5. Generate NEXTAUTH_SECRET: `openssl rand -base64 32`
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Data Ingestion
 
-## Learn More
+Parse Excel or PDF files into JSON:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+# Excel
+npx tsx src/scripts/ingest.ts data.xlsx public/data/output.json
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+# PDF
+npx tsx src/scripts/ingest.ts report.pdf public/data/output.json
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Access Control
 
-## Deploy on Vercel
+Configure via environment variables (no code changes needed):
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Variable | Example | Description |
+|----------|---------|-------------|
+| `ALLOWED_DOMAINS` | `@techolution.com,@google.com` | Comma-separated domain suffixes |
+| `ALLOWED_EMAILS` | `user@external.com` | Comma-separated individual emails |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deploy to Vercel
+
+```bash
+# Install Vercel CLI
+npm i -g vercel
+
+# Deploy
+vercel
+
+# Set env vars
+vercel env add GOOGLE_CLIENT_ID
+vercel env add GOOGLE_CLIENT_SECRET
+vercel env add NEXTAUTH_SECRET
+vercel env add NEXTAUTH_URL
+vercel env add ALLOWED_DOMAINS
+vercel env add ALLOWED_EMAILS
+```
+
+Add `https://your-project.vercel.app/api/auth/callback/google` to Google OAuth authorized redirect URIs.
+
+## Structure
+
+```
+src/
+  app/
+    layout.tsx              — Root layout (nav, auth, analytics)
+    page.tsx                — Dashboard home (customize this)
+    login/page.tsx          — Login page
+    api/auth/[...nextauth]/ — Auth config
+  components/
+    Navigation.tsx          — Top nav (edit NAV_ITEMS and APP_NAME)
+    SessionProvider.tsx     — Auth wrapper
+  lib/
+    data.ts                 — Data loading utilities
+  scripts/
+    ingest.ts               — Excel/PDF → JSON parser
+  middleware.ts             — Route protection
+public/data/                — Static JSON data files
+```
+
+## Customization
+
+1. **Navigation**: Edit `NAV_ITEMS` and `APP_NAME` in `src/components/Navigation.tsx`
+2. **Pages**: Add new routes in `src/app/`
+3. **Styling**: Edit CSS variables in `src/app/globals.css`
+4. **Data**: Put JSON files in `public/data/` or create API routes for protected data
